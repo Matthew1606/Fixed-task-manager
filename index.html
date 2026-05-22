@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Organized Chaos</title>
+  <style>
+    :root {
+      --bg: #07090f;
+      --card: rgba(20, 24, 36, 0.92);
+      --card2: rgba(30, 35, 52, 0.78);
+      --text: #f4f7fb;
+      --muted: #9ea7b8;
+      --line: rgba(255,255,255,0.11);
+      --accent: #7aa7ff;
+      --accent2: #9f7aff;
+      --danger: #ff6b7a;
+      --done: #6ef0b1;
+      --low: #6ef0b1;
+      --medium: #ffd166;
+      --high: #ff6b7a;
+      --shadow: 0 18px 45px rgba(0,0,0,0.45);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at top left, rgba(122, 167, 255, 0.22), transparent 32%),
+        radial-gradient(circle at top right, rgba(159, 122, 255, 0.18), transparent 34%),
+        linear-gradient(180deg, #06070c 0%, #0b0f1a 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body { padding: max(18px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+    .app { width: 100%; max-width: 760px; margin: 0 auto; }
+    .title-row { padding: 8px 2px 16px; }
+    .app-name { color: var(--muted); font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 800; margin-bottom: 8px; }
+    h1 { margin: 0; font-size: clamp(36px, 10vw, 58px); line-height: 0.95; letter-spacing: -0.055em; }
+
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 12px; background: rgba(255,255,255,0.035); border-bottom: 1px solid var(--line); }
+    .tab { border: 1px solid var(--line); background: rgba(255,255,255,0.055); color: var(--muted); border-radius: 16px; padding: 14px 8px; font-size: 16px; font-weight: 800; cursor: pointer; transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease; }
+    .tab:active { transform: scale(0.98); }
+    .tab.active { color: white; border-color: rgba(122,167,255,0.55); background: linear-gradient(135deg, rgba(122,167,255,0.38), rgba(159,122,255,0.25)); }
+
+    .content { padding: 14px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .add-box { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-bottom: 12px; }
+
+    input, select, textarea { width: 100%; min-width: 0; border: 1px solid var(--line); background: rgba(255,255,255,0.075); color: var(--text); border-radius: 16px; padding: 15px 14px; font-size: 17px; outline: none; }
+    select { appearance: none; -webkit-appearance: none; font-weight: 800; }
+    input::placeholder, textarea::placeholder { color: rgba(244,247,251,0.46); }
+    input:focus, select:focus, textarea:focus { border-color: rgba(122,167,255,0.7); box-shadow: 0 0 0 4px rgba(122,167,255,0.12); }
+
+    .priority-row { display: grid; grid-template-columns: 1fr; margin-bottom: 14px; }
+    .add-btn { border: 0; border-radius: 16px; padding: 0 18px; min-width: 74px; color: white; font-size: 17px; font-weight: 900; cursor: pointer; background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 10px 22px rgba(122,167,255,0.22); }
+    .stats { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 14px; font-weight: 700; padding: 2px 2px 12px; }
+    .list { display: grid; gap: 10px; }
+    .task { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 12px; background: var(--card2); border: 1px solid var(--line); border-radius: 18px; padding: 12px; min-height: 66px; transition: transform .14s ease, border-color .14s ease, opacity .14s ease; }
+    .drag-handle { width: 30px; height: 42px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,255,255,0.055); color: var(--muted); display: grid; place-items: center; cursor: grab; touch-action: none; font-size: 20px; line-height: 1; }
+    .drag-handle:active { cursor: grabbing; transform: scale(.98); }
+    .dragging { opacity: .45; }
+    .drag-over { border-color: rgba(122,167,255,.7); transform: translateY(-2px); }
+    .check { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.26); background: rgba(255,255,255,0.05); display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; }
+    .task.done .check { border-color: rgba(110,240,177,0.7); background: rgba(110,240,177,0.16); }
+    .task.done .check::after { content: "✓"; color: var(--done); font-weight: 1000; font-size: 18px; }
+    .task-main { min-width: 0; cursor: pointer; padding: 4px 0; }
+    .task-text { font-size: 18px; line-height: 1.25; word-break: break-word; }
+    .task.done .task-text { color: rgba(244,247,251,0.48); text-decoration: line-through; }
+    .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; color: var(--muted); font-size: 12px; font-weight: 800; }
+    .dot { width: 13px; height: 13px; border-radius: 999px; display: inline-block; box-shadow: 0 0 14px currentColor; }
+    .dot.low { background: var(--low); color: var(--low); }
+    .dot.medium { background: var(--medium); color: var(--medium); }
+    .dot.high { background: var(--high); color: var(--high); }
+    .pill { border: 1px solid var(--line); background: rgba(255,255,255,0.055); border-radius: 999px; padding: 4px 8px; }
+    .delete { border: 1px solid rgba(255,107,122,0.35); background: rgba(255,107,122,0.12); color: #ffd1d6; border-radius: 14px; width: 42px; height: 42px; font-size: 22px; line-height: 1; cursor: pointer; }
+    .empty { text-align: center; padding: 34px 18px 38px; border: 1px dashed rgba(255,255,255,0.16); border-radius: 18px; color: var(--muted); background: rgba(255,255,255,0.035); }
+    .empty strong { display: block; color: var(--text); font-size: 19px; margin-bottom: 6px; }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 20; display: none; align-items: end; justify-content: center; padding: 16px; background: rgba(0,0,0,0.58); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+    .modal-backdrop.show { display: flex; }
+    .modal { width: 100%; max-width: 760px; background: rgba(17, 21, 32, 0.98); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 24px 70px rgba(0,0,0,0.6); padding: 16px; }
+    .modal h2 { margin: 0 0 12px; font-size: 25px; letter-spacing: -0.03em; }
+    .modal label { display: block; color: var(--muted); font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; margin: 12px 0 7px; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .modal-btn { border: 1px solid var(--line); border-radius: 16px; min-height: 52px; font-size: 17px; font-weight: 900; cursor: pointer; color: var(--text); background: rgba(255,255,255,0.075); }
+    .save-btn { border: 0; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+
+    /* Medication Tracker tab - same app styling scoped inside the third tab */
+    #medicationsPanel{--panel:rgba(18,24,36,.88);--panel2:rgba(28,36,54,.72);--text:#f4f7fb;--muted:#aeb8ca;--line:rgba(255,255,255,.12);--accent:#77d7ff;--accent2:#b38cff;--danger:#ff6b7a;--good:#70f0a0;--warn:#ffd166;--shadow:0 18px 45px rgba(0,0,0,.45);--radius:24px;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif}
+    #medicationsPanel .med-app{max-width:720px;margin:0 auto}
+    #medicationsPanel header{margin:8px 0 18px}
+    #medicationsPanel h1{margin:0;font-size:clamp(31px,8vw,48px);line-height:.95;letter-spacing:-1.6px}
+    #medicationsPanel header p{margin:8px 0 0;color:var(--muted);font-size:16px}
+    #medicationsPanel .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);padding:16px;margin-bottom:16px}
+    #medicationsPanel .section-title{font-size:20px;font-weight:800;margin:0 0 12px;letter-spacing:-.3px}
+    #medicationsPanel label{display:block;color:var(--muted);font-size:14px;margin:12px 0 7px}
+    #medicationsPanel input,#medicationsPanel textarea,#medicationsPanel select{width:100%;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.28);color:var(--text);border-radius:16px;padding:14px;font-size:17px;outline:none;min-width:0}
+    #medicationsPanel input:focus,#medicationsPanel textarea:focus,#medicationsPanel select:focus{border-color:rgba(119,215,255,.75);box-shadow:0 0 0 4px rgba(119,215,255,.12)}
+    #medicationsPanel textarea{min-height:74px;resize:vertical}
+    #medicationsPanel .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+    #medicationsPanel .buttons{display:flex;gap:10px;margin-top:14px}
+    #medicationsPanel button{border:0;color:var(--text);font-weight:800;font-size:16px;border-radius:16px;padding:14px 16px;cursor:pointer}
+    #medicationsPanel button:active{transform:scale(.98)}
+    #medicationsPanel .primary{flex:1;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#06101b}
+    #medicationsPanel .ghost{background:rgba(255,255,255,.09);border:1px solid var(--line)}
+    #medicationsPanel .med-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+    #medicationsPanel .stat{background:rgba(255,255,255,.075);border:1px solid var(--line);border-radius:20px;padding:14px 10px;text-align:center}
+    #medicationsPanel .stat strong{display:block;font-size:28px;line-height:1}#medicationsPanel .stat span{display:block;margin-top:6px;color:var(--muted);font-size:13px}
+    #medicationsPanel .toolbar{display:flex;gap:10px;margin-bottom:12px}#medicationsPanel .toolbar button{flex:1;padding:12px;font-size:14px}
+    #medicationsPanel .med-list{display:flex;flex-direction:column;gap:12px}
+    #medicationsPanel .empty{text-align:center;color:var(--muted);padding:28px 12px;border:1px dashed rgba(255,255,255,.16);border-radius:18px;background:rgba(255,255,255,.045)}
+    #medicationsPanel .med{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:14px;overflow:hidden;transition:transform .14s ease,border-color .14s ease,opacity .14s ease}
+    #medicationsPanel .med.taken{border-color:rgba(112,240,160,.36);background:rgba(33,58,50,.6)}
+    #medicationsPanel .med-top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+    #medicationsPanel .med-title-row{display:flex;align-items:start;gap:10px;min-width:0}
+    #medicationsPanel .drag-handle{flex:0 0 auto;width:30px;height:44px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.065);color:var(--muted);display:grid;place-items:center;cursor:grab;touch-action:none;font-size:20px;padding:0}
+    #medicationsPanel .med-name{font-size:21px;font-weight:900;letter-spacing:-.3px;margin:0 0 5px}
+    #medicationsPanel .med-sub{color:var(--muted);font-size:15px;line-height:1.35}
+    #medicationsPanel .time-badge{white-space:nowrap;background:rgba(119,215,255,.12);color:#bfefff;border:1px solid rgba(119,215,255,.22);padding:8px 10px;border-radius:999px;font-weight:800;font-size:14px}
+    #medicationsPanel .last-taken{margin-top:10px;color:var(--good);font-size:14px;font-weight:800;background:rgba(112,240,160,.10);border:1px solid rgba(112,240,160,.18);border-radius:14px;padding:9px 10px}
+    #medicationsPanel .note{margin-top:10px;color:#d7deeb;font-size:15px;line-height:1.4}
+    #medicationsPanel .med-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+    #medicationsPanel .taken-btn{background:rgba(112,240,160,.16);color:var(--good);border:1px solid rgba(112,240,160,.28)}
+    #medicationsPanel .edit-btn{background:rgba(255,209,102,.15);color:var(--warn);border:1px solid rgba(255,209,102,.25)}
+    #medicationsPanel .delete-btn{background:rgba(255,107,122,.15);color:var(--danger);border:1px solid rgba(255,107,122,.28)}
+
+    @media (max-width: 430px) {
+      body { padding-left: 12px; padding-right: 12px; }
+      .add-box { grid-template-columns: 1fr; }
+      .add-btn { min-height: 52px; }
+      .content { padding: 12px; }
+      .task-text { font-size: 17px; }
+      .modal { border-radius: 22px; }
+      .tab { font-size: 14px; padding: 13px 6px; }
+      #medicationsPanel .grid{gap:10px}#medicationsPanel .stat strong{font-size:24px}#medicationsPanel .med-actions{grid-template-columns:1fr}#medicationsPanel input,#medicationsPanel textarea,#medicationsPanel select{font-size:16px;padding:13px 12px}
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="title-row">
+      <div class="app-name">Organized Chaos</div>
+      <h1>Shit To Do</h1>
+    </section>
+
+    <section class="panel">
+      <div class="tabs">
+        <button class="tab active" id="personalTab" onclick="switchTab('personal')">Personal</button>
+        <button class="tab" id="workTab" onclick="switchTab('work')">Work</button>
+        <button class="tab" id="medicationsTab" onclick="switchTab('medications')">Meds</button>
+      </div>
+
+      <div class="content">
+        <div id="taskPanel" class="tab-panel active">
+          <form onsubmit="addTask(event)">
+            <div class="add-box">
+              <input id="taskInput" type="text" autocomplete="off" placeholder="Add a personal task..." />
+              <button class="add-btn" type="submit">Add</button>
+            </div>
+
+            <div class="priority-row">
+              <select id="priorityInput" aria-label="Priority">
+                <option value="low">Low Priority</option>
+                <option value="medium" selected>Medium Priority</option>
+                <option value="high">High Priority</option>
+              </select>
+            </div>
+          </form>
+
+          <div class="stats">
+            <span id="tabName">Personal tasks</span>
+            <span id="countText">0 active</span>
+          </div>
+
+          <div id="taskList" class="list"></div>
+        </div>
+
+        <div id="medicationsPanel" class="tab-panel">
+          <main class="med-app">
+            <header><h1>Medication<br>Tracker</h1><p>Track doses, times, and what you’ve already taken.</p></header>
+            <section class="med-stats"><div class="stat"><strong id="totalCount">0</strong><span>Total</span></div><div class="stat"><strong id="takenCount">0</strong><span>Taken</span></div><div class="stat"><strong id="leftCount">0</strong><span>Left</span></div></section>
+            <section class="card">
+              <h2 class="section-title" id="formTitle">Add Medication</h2>
+              <input type="hidden" id="editId">
+              <label for="medName">Medication name</label><input id="medName" placeholder="Example: Ibuprofen" autocomplete="off">
+              <div class="grid"><div><label for="dose">Dose</label><input id="dose" placeholder="Example: 200 mg" autocomplete="off"></div><div><label for="timeText">Time</label><input id="timeText" placeholder="Example: 8:00 AM" autocomplete="off"></div></div>
+              <label for="frequency">How often?</label>
+              <select id="frequency"><option>Once daily</option><option>Twice daily</option><option>Three times daily</option><option>Once a week</option><option>Every 4 hours</option><option>Every 6 hours</option><option>Every 8 hours</option><option>Every 12 hours</option><option>As needed</option><option>Other</option></select>
+              <label for="notes">Notes</label><textarea id="notes" placeholder="Example: Take with food. Avoid taking too close to bedtime."></textarea>
+              <div class="buttons"><button class="primary" onclick="saveMedication()">Save</button><button class="ghost" onclick="resetForm()">Clear</button></div>
+            </section>
+            <section class="card"><h2 class="section-title">Today’s Meds</h2><div class="toolbar"><button class="ghost" onclick="resetTaken()">Reset Taken</button><button class="ghost" onclick="toggleHideTaken()" id="hideBtn">Hide Taken</button></div><div id="medList" class="med-list"></div></section>
+          </main>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="editModal" onclick="backdropClose(event)">
+    <div class="modal">
+      <h2>Edit Task</h2>
+      <label for="editText">Task</label>
+      <input id="editText" type="text" autocomplete="off" />
+      <label for="editPriority">Priority</label>
+      <select id="editPriority">
+        <option value="low">Low Priority</option>
+        <option value="medium">Medium Priority</option>
+        <option value="high">High Priority</option>
+      </select>
+      <div class="modal-actions">
+        <button class="modal-btn" onclick="closeEdit()">Cancel</button>
+        <button class="modal-btn save-btn" onclick="saveEdit()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TASK_STORAGE_KEY = "matt_organized_chaos_tabs_v2";
+    let activeTab = "personal";
+    let editingId = null;
+    let data = { personal: [], work: [] };
+
+    function loadTaskData() {
+      try {
+        const saved = localStorage.getItem(TASK_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          data.personal = Array.isArray(parsed.personal) ? parsed.personal : [];
+          data.work = Array.isArray(parsed.work) ? parsed.work : [];
+        }
+        if (!saved) {
+          const oldSaved = localStorage.getItem("matt_task_manager_tabs_v1");
+          if (oldSaved) {
+            const oldParsed = JSON.parse(oldSaved);
+            data.personal = Array.isArray(oldParsed.personal) ? oldParsed.personal : [];
+            data.work = Array.isArray(oldParsed.work) ? oldParsed.work : [];
+          }
+        }
+        data.personal = data.personal.map(normalizeTask);
+        data.work = data.work.map(normalizeTask);
+      } catch (error) { data = { personal: [], work: [] }; }
+    }
+
+    function normalizeTask(task) {
+      return { id: task.id || Date.now().toString() + Math.random().toString(16).slice(2), text: task.text || "", done: Boolean(task.done), priority: task.priority || "medium", createdAt: task.createdAt || new Date().toISOString() };
+    }
+    function saveTaskData() { localStorage.setItem(TASK_STORAGE_KEY, JSON.stringify(data)); }
+    function formatDate(dateString) { const date = new Date(dateString); return date.toLocaleString([], { month: "short", day: "numeric", year: "numeric" }); }
+    function prettyPriority(priority) { if (priority === "high") return "High"; if (priority === "low") return "Low"; return "Medium"; }
+    let dragState = null;
+
+    function moveItem(items, fromIndex, toIndex) {
+      if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return false;
+      const [item] = items.splice(fromIndex, 1);
+      items.splice(toIndex, 0, item);
+      return true;
+    }
+
+    function reorderTasks(fromId, toId) {
+      const tasks = data[activeTab];
+      if (moveItem(tasks, tasks.findIndex(task => task.id === fromId), tasks.findIndex(task => task.id === toId))) {
+        saveTaskData();
+        renderTasks();
+      }
+    }
+
+    function reorderMedications(fromId, toId) {
+      if (moveItem(medications, medications.findIndex(med => med.id === fromId), medications.findIndex(med => med.id === toId))) {
+        saveData();
+        render();
+      }
+    }
+
+    function clearDragStyles() {
+      document.querySelectorAll(".dragging, .drag-over").forEach(item => item.classList.remove("dragging", "drag-over"));
+    }
+
+    function startDrag(event, type, id) {
+      dragState = { type, id, overId: id };
+      const item = event.currentTarget.closest("[data-reorder-id]");
+      if (item) item.classList.add("dragging");
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", id);
+      }
+    }
+
+    function allowDrop(event, type, id) {
+      if (!dragState || dragState.type !== type || dragState.id === id) return;
+      event.preventDefault();
+      dragState.overId = id;
+      clearDragStyles();
+      const item = event.currentTarget.closest("[data-reorder-id]");
+      if (item) item.classList.add("drag-over");
+    }
+
+    function dropItem(event, type, id) {
+      if (!dragState || dragState.type !== type || dragState.id === id) return;
+      event.preventDefault();
+      const sourceId = event.dataTransfer ? event.dataTransfer.getData("text/plain") || dragState.id : dragState.id;
+      clearDragStyles();
+      if (type === "task") reorderTasks(sourceId, id);
+      if (type === "med") reorderMedications(sourceId, id);
+      dragState = null;
+    }
+
+    function endDrag() {
+      clearDragStyles();
+      dragState = null;
+    }
+
+    function pointerDragStart(event, type, id) {
+      startDrag(event, type, id);
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+
+    function pointerDragMove(event) {
+      if (!dragState) return;
+      const item = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-reorder-id]");
+      if (!item || item.dataset.reorderType !== dragState.type || item.dataset.reorderId === dragState.id) return;
+      dragState.overId = item.dataset.reorderId;
+      clearDragStyles();
+      item.classList.add("drag-over");
+    }
+
+    function pointerDragEnd(event) {
+      if (!dragState) return;
+      const { type, id, overId } = dragState;
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+      clearDragStyles();
+      dragState = null;
+      if (!overId || overId === id) return;
+      if (type === "task") reorderTasks(id, overId);
+      if (type === "med") reorderMedications(id, overId);
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.getElementById("personalTab").classList.toggle("active", tab === "personal");
+      document.getElementById("workTab").classList.toggle("active", tab === "work");
+      document.getElementById("medicationsTab").classList.toggle("active", tab === "medications");
+      document.getElementById("taskPanel").classList.toggle("active", tab !== "medications");
+      document.getElementById("medicationsPanel").classList.toggle("active", tab === "medications");
+      if (tab !== "medications") {
+        const input = document.getElementById("taskInput");
+        input.placeholder = tab === "personal" ? "Add a personal task..." : "Add a work task...";
+        document.getElementById("tabName").textContent = tab === "personal" ? "Personal tasks" : "Work tasks";
+        renderTasks();
+      } else {
+        render();
+      }
+    }
+
+    function addTask(event) {
+      event.preventDefault();
+      const input = document.getElementById("taskInput");
+      const priority = document.getElementById("priorityInput").value;
+      const text = input.value.trim();
+      if (!text) return;
+      data[activeTab].unshift({ id: Date.now().toString(), text, done: false, priority, createdAt: new Date().toISOString() });
+      input.value = "";
+      saveTaskData();
+      renderTasks();
+    }
+    function toggleTask(id) { data[activeTab] = data[activeTab].map(task => task.id === id ? { ...task, done: !task.done } : task); saveTaskData(); renderTasks(); }
+    function deleteTask(id) { data[activeTab] = data[activeTab].filter(task => task.id !== id); saveTaskData(); renderTasks(); }
+    function openEdit(id) { const task = data[activeTab].find(task => task.id === id); if (!task) return; editingId = id; document.getElementById("editText").value = task.text; document.getElementById("editPriority").value = task.priority || "medium"; document.getElementById("editModal").classList.add("show"); setTimeout(() => document.getElementById("editText").focus(), 80); }
+    function closeEdit() { editingId = null; document.getElementById("editModal").classList.remove("show"); }
+    function backdropClose(event) { if (event.target.id === "editModal") closeEdit(); }
+    function saveEdit() { const newText = document.getElementById("editText").value.trim(); const newPriority = document.getElementById("editPriority").value; if (!editingId || !newText) return; data[activeTab] = data[activeTab].map(task => task.id === editingId ? { ...task, text: newText, priority: newPriority } : task); saveTaskData(); closeEdit(); renderTasks(); }
+    function renderTasks() {
+      const list = document.getElementById("taskList");
+      const tasks = data[activeTab];
+      const activeCount = tasks.filter(task => !task.done).length;
+      document.getElementById("countText").textContent = activeCount === 1 ? "1 active" : `${activeCount} active`;
+      if (tasks.length === 0) { list.innerHTML = `<div class="empty"><strong>No ${activeTab} tasks yet.</strong>Add one above and it’ll stay in this tab.</div>`; return; }
+      list.innerHTML = tasks.map(task => `<div class="task ${task.done ? "done" : ""}" data-reorder-type="task" data-reorder-id="${task.id}" ondragover="allowDrop(event,'task','${task.id}')" ondrop="dropItem(event,'task','${task.id}')" ondragend="endDrag()"><button class="drag-handle" type="button" draggable="true" aria-label="Drag to reorder task" ondragstart="startDrag(event,'task','${task.id}')" onpointerdown="pointerDragStart(event,'task','${task.id}')" onpointermove="pointerDragMove(event)" onpointerup="pointerDragEnd(event)" onpointercancel="endDrag()">::</button><button class="check" aria-label="Toggle task" onclick="toggleTask('${task.id}')"></button><div class="task-main" onclick="openEdit('${task.id}')"><div class="task-text">${escapeHtml(task.text)}</div><div class="meta"><span class="dot ${task.priority || "medium"}"></span><span class="pill">${prettyPriority(task.priority || "medium")} Priority</span><span>Added ${formatDate(task.createdAt)}</span></div></div><button class="delete" aria-label="Delete task" onclick="deleteTask('${task.id}')">×</button></div>`).join("");
+    }
+    function escapeHtml(text) { return String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;"); }
+
+    const MED_STORAGE_KEY="medicationTrackerLastTakenV1";
+    const MED_HIDE_TAKEN_KEY="medicationTrackerHideTakenV1";
+    let medications=JSON.parse(localStorage.getItem(MED_STORAGE_KEY)||"[]");
+    let hideTaken=localStorage.getItem(MED_HIDE_TAKEN_KEY)==="true";
+    function saveData(){localStorage.setItem(MED_STORAGE_KEY,JSON.stringify(medications))}
+    function saveHideTaken(){localStorage.setItem(MED_HIDE_TAKEN_KEY,hideTaken?"true":"false")}
+    function updateHideTakenButton(){const btn=document.getElementById("hideBtn");if(btn)btn.textContent=hideTaken?"Show Taken":"Hide Taken"}
+    function formatLastTaken(ts){if(!ts)return"";return new Date(ts).toLocaleString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})}
+    
+function getTodayKey(){
+const d=new Date();
+const y=d.getFullYear();
+const m=String(d.getMonth()+1).padStart(2,"0");
+const day=String(d.getDate()).padStart(2,"0");
+return `${y}-${m}-${day}`;
+}
+function dateKeyFromTimestamp(ts){
+if(!ts)return"";
+const d=new Date(ts);
+const y=d.getFullYear();
+const m=String(d.getMonth()+1).padStart(2,"0");
+const day=String(d.getDate()).padStart(2,"0");
+return `${y}-${m}-${day}`;
+}
+function resetTakenAfterMidnight(){
+const today=getTodayKey();
+let changed=false;
+medications=medications.map(m=>{
+if(m.taken){
+const takenDay=m.takenDate||dateKeyFromTimestamp(m.lastTakenAt);
+if(takenDay && takenDay!==today){
+changed=true;
+return{...m,taken:false};
+}
+}
+return m;
+});
+const lastSeenDay=localStorage.getItem("organizedChaosMedsLastSeenDayV3");
+if(lastSeenDay!==today){
+localStorage.setItem("organizedChaosMedsLastSeenDayV3",today);
+changed=true;
+medications=medications.map(m=>({...m,taken:false}));
+hideTaken=false;
+saveHideTaken();
+}
+if(changed)saveData();
+updateHideTakenButton();
+}
+
+function saveMedication(){
+      const editId=document.getElementById("editId").value;
+      const name=document.getElementById("medName").value.trim();
+      const dose=document.getElementById("dose").value.trim();
+      const timeText=document.getElementById("timeText").value.trim();
+      const frequency=document.getElementById("frequency").value;
+      const notes=document.getElementById("notes").value.trim();
+      if(!name){alert("Please enter the medication name.");return}
+      if(editId){medications=medications.map(m=>m.id===editId?{...m,name,dose,timeText,frequency,notes}:m)}
+      else{medications.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name,dose,timeText,frequency,notes,taken:false,lastTakenAt:null,createdAt:Date.now()})}
+      saveData();resetForm();render()
+    }
+    function resetForm(){document.getElementById("editId").value="";document.getElementById("medName").value="";document.getElementById("dose").value="";document.getElementById("timeText").value="";document.getElementById("frequency").value="Once daily";document.getElementById("notes").value="";document.getElementById("formTitle").textContent="Add Medication"}
+    function editMedication(id){const med=medications.find(m=>m.id===id);if(!med)return;document.getElementById("editId").value=med.id;document.getElementById("medName").value=med.name||"";document.getElementById("dose").value=med.dose||"";document.getElementById("timeText").value=med.timeText||med.time||"";document.getElementById("frequency").value=med.frequency||"Once daily";document.getElementById("notes").value=med.notes||"";document.getElementById("formTitle").textContent="Edit Medication";document.getElementById("medicationsPanel").scrollIntoView({behavior:"smooth",block:"start"})}
+    function deleteMedication(id){if(!confirm("Delete this medication?"))return;medications=medications.filter(m=>m.id!==id);saveData();render()}
+    function toggleTaken(id){let justMarkedTaken=false;medications=medications.map(m=>{if(m.id!==id)return m;if(m.taken)return{...m,taken:false};justMarkedTaken=true;return{...m,taken:true,lastTakenAt:Date.now(),takenDate:getTodayKey()}});if(justMarkedTaken){hideTaken=true;saveHideTaken()}saveData();render()}
+    function resetTaken(){medications=medications.map(m=>({...m,taken:false}));hideTaken=false;saveHideTaken();saveData();render()}
+    function toggleHideTaken(){hideTaken=!hideTaken;saveHideTaken();updateHideTakenButton();render()}
+    function render(){
+      resetTakenAfterMidnight();
+      updateHideTakenButton();
+      const total=medications.length,taken=medications.filter(m=>m.taken).length;
+      document.getElementById("totalCount").textContent=total;document.getElementById("takenCount").textContent=taken;document.getElementById("leftCount").textContent=total-taken;
+      const list=document.getElementById("medList");const visible=hideTaken?medications.filter(m=>!m.taken):medications;
+      if(!visible.length){list.innerHTML=`<div class="empty">${medications.length?"All taken. Nice and tidy.":"No medications added yet."}</div>`;return}
+      list.innerHTML=visible.map(med=>`<article class="med ${med.taken?"taken":""}" data-reorder-type="med" data-reorder-id="${med.id}" ondragover="allowDrop(event,'med','${med.id}')" ondrop="dropItem(event,'med','${med.id}')" ondragend="endDrag()"><div class="med-top"><div class="med-title-row"><button class="drag-handle" type="button" draggable="true" aria-label="Drag to reorder medication" ondragstart="startDrag(event,'med','${med.id}')" onpointerdown="pointerDragStart(event,'med','${med.id}')" onpointermove="pointerDragMove(event)" onpointerup="pointerDragEnd(event)" onpointercancel="endDrag()">::</button><div><h3 class="med-name">${escapeHTML(med.name)}</h3><div class="med-sub">${med.dose?escapeHTML(med.dose)+" • ":""}${escapeHTML(med.frequency||"No frequency")}</div></div></div><div class="time-badge">${escapeHTML(med.timeText||med.time||"No time")}</div></div>${med.lastTakenAt?`<div class="last-taken">Last taken: ${formatLastTaken(med.lastTakenAt)}</div>`:""}${med.notes?`<div class="note">${escapeHTML(med.notes)}</div>`:""}<div class="med-actions"><button class="taken-btn" onclick="toggleTaken('${med.id}')">${med.taken?"Undo Taken":"Mark Taken"}</button><button class="edit-btn" onclick="editMedication('${med.id}')">Edit</button><button class="delete-btn" onclick="deleteMedication('${med.id}')">Delete</button></div></article>`).join("")
+    }
+    function escapeHTML(str){return String(str).replace(/[&<>"']/g,s=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[s]))}
+
+    loadTaskData();
+    saveTaskData();
+    renderTasks();
+    resetTakenAfterMidnight();
+    render();
+    setInterval(()=>{resetTakenAfterMidnight();render()},60000);
+</script>
+</body>
+</html>
